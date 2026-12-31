@@ -11,9 +11,9 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/setup-go@v5
         with: { go-version: "stable" }
-      - uses: android-actions/setup-android@v3
+      # ubuntu runner ships Android SDK; setup-android@v3 broken (tools pkg)
       - name: Install SDK + NDK (libbox needs NDK 28)
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;28.0.13004108"
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null; "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "ndk;28.0.13004108"
       # Phase 1A: sing-box libbox.aar via upstream gomobile/sing-ffi.
       # Output lands in sing-box/build/ffi/libbox.aar (Makefile OUT default).
       # arm64 only target keeps APK small for Galaxy A21s / slow internet.
