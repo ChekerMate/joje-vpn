@@ -20,7 +20,7 @@ import java.net.URL
  * UI designed with Google AI Studio (saved prompt) and implemented in Views:
  * Persian RTL, deep-space neon glass, big circular 3-state connect button,
  * 4 pages Home/Configs/Scout/Settings, engine cards.
- * Built-in configs: assets/private/*.conf if present (private build only;
+ * Built-in configs: assets private conf files if present (private build only;
  * public build ships none). Never log config contents.
  */
 class MainActivity : Activity() {
