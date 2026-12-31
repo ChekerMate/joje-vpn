@@ -38,7 +38,7 @@ jobs:
           echo "TODO(phase1b): clone OpenVPN/openvpn3, build android AAR with NDK,"
           echo "copy to app/libs/openvpn3.aar. Bridge detects net.openvpn.ovpn3.*"
       - uses: gradle/actions/setup-gradle@v3
-        with: { gradle-version: "8.7" }
+        with: { gradle-version: "8.13" }
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
