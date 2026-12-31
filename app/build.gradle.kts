@@ -7,8 +7,8 @@ android {
         applicationId = "ir.joje.vpn"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.4.0"
         // Galaxy A21s is arm64; keep APK small for slow internet.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
