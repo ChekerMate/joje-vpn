@@ -39,9 +39,13 @@ jobs:
           echo "copy to app/libs/openvpn3.aar. Bridge detects net.openvpn.ovpn3.*"
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: "8.13" }
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build release APK (stripped native libs, much smaller)
+        run: |
+          gradle assembleRelease
+          keytool -genkeypair -keystore /tmp/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks /tmp/debug.keystore --ks-pass pass:android --key-pass pass:android --out app/build/outputs/apk/release/joje-vpn.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          ls -la app/build/outputs/apk/release/
       - uses: actions/upload-artifact@v4
         with:
-          name: joje-vpn-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: joje-vpn-apk
+          path: app/build/outputs/apk/release/joje-vpn.apk
