@@ -1,0 +1,47 @@
+name: Build Joje VPN APK
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-go@v5
+        with: { go-version: "stable" }
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK + NDK (libbox needs NDK 28)
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;28.0.13004108"
+      # Phase 1A: sing-box libbox.aar via upstream gomobile/sing-ffi.
+      # Output lands in sing-box/build/ffi/libbox.aar (Makefile OUT default).
+      # arm64 only target keeps APK small for Galaxy A21s / slow internet.
+      - name: Build sing-box libbox (Phase 1A)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.0.13004108
+        run: |
+          git clone --depth 1 https://github.com/SagerNet/sing-box /tmp/sing-box
+          cd /tmp/sing-box
+          make lib_android TARGET=android/arm64 || make lib_android
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
+          cp build/ffi/libbox.aar "$GITHUB_WORKSPACE/app/libs/" || \
+            find . -name "libbox.aar" -exec cp {} "$GITHUB_WORKSPACE/app/libs/" \;
+          ls -la "$GITHUB_WORKSPACE/app/libs/"
+          test -s "$GITHUB_WORKSPACE/app/libs/libbox.aar"
+      # Phase 1B: OpenVPN 3 (MPL-2.0, as used by MLM VPN) — vendoring step.
+      # No stable Maven artifact; build AAR from openvpn3 android target.
+      # Until this produces an AAR, app validates .ovpn deeply and says so.
+      - name: Build OpenVPN3 AAR (Phase 1B, optional)
+        continue-on-error: true
+        run: |
+          echo "TODO(phase1b): clone OpenVPN/openvpn3, build android AAR with NDK,"
+          echo "copy to app/libs/openvpn3.aar. Bridge detects net.openvpn.ovpn3.*"
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: "8.7" }
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joje-vpn-debug-apk
+          path: app/build/outputs/apk/debug/*.apk

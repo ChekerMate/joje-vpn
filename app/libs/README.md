@@ -1,0 +1,1 @@
+AARهای بومی اینجا (CI می‌سازد، در گیت نیستند): libbox.aar (sing-box GPLv3, arm64) و openvpn3.aar (MPL-2.0). بدون آن‌ها برنامه صادقانه کانفیگ‌ساز/اعتبارسنج است؛ با آن‌ها LibboxBridge/OpenVpnBridge بدون تغییر کد فعال می‌شوند.
