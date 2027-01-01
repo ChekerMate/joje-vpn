@@ -88,3 +88,63 @@ class OpenVpnCore : VpnCore {
 
     override suspend fun stop(context: Context): String = "OpenVPN در حال اجرا نیست"
 }
+
+/**
+ * Firefox VPN engine (armanlife/arman-vpn-client, GPLv3, unofficial Mozilla
+ * IP Protection): Go core signs in to Firefox Accounts, gets a Guardian
+ * ProxyPass, serves local SOCKS5 (127.0.0.1:10810) via Fastly H2/H3;
+ * TCP ports 80/443/8080/8443 only, 50GB/mo per account.
+ * Embedding = gomobile bind core/mobile -> core.aar (their Android app does
+ * exactly this, plus hev-socks5-tunnel for TUN; we would TUN via sing-box
+ * socks outbound instead). That AAR (gVisor+QUIC+uTLS) adds ~15-25MB arm64,
+ * so it is NOT in v0.5.0: this core detects it by reflection and, until CI
+ * builds it, reports honestly instead of faking a connection.
+ * Sign-in is Joje's own, in the core dashboard (loopback WebView) — we never
+ * see or copy his Firefox credentials.
+ */
+class FirefoxCore : VpnCore {
+    override val type = CoreType.FIREFOX
+    override var state: CoreState = CoreState.STOPPED
+        private set
+
+    companion object {
+        fun isBundled(): Boolean = try {
+            Class.forName("mobile.Mobile"); true
+        } catch (e: Throwable) { false }
+        const val NEXT_STEP =
+            "قدم بعدی: CI هسته Go فایرفاکس (arman-vpn-client، GPLv3) را با gomobile به core.aar تبدیل می‌کند " +
+            "(حدود ۱۵ تا ۲۵ مگ به APK اضافه می‌شود)، بعد ورود حساب فایرفاکس داخل برنامه (داشبورد محلی هسته) و " +
+            "اتصال TUN از راه sing-box به SOCKS محلی هسته فعال می‌شود."
+    }
+
+    override suspend fun start(context: Context, profile: Profile): String {
+        if (!isBundled()) {
+            state = CoreState.NOT_BUNDLED
+            val m = "🦊 فایرفاکس VPN: کارت و ورود حساب آماده است ولی هسته Go هنوز داخل این APK نیست — اتصال جعلی نمی‌سازم. $NEXT_STEP"
+            DiagLog.error(m); return m
+        }
+        return try {
+            val cls = Class.forName("mobile.Mobile")
+            val dir = java.io.File(context.filesDir, "firefox-core").apply { mkdirs() }
+            cls.getMethod("start", String::class.java, java.lang.Boolean.TYPE)
+                .invoke(null, dir.absolutePath, true)
+            cls.getMethod("connect").invoke(null)
+            state = CoreState.STARTING
+            DiagLog.log("Firefox: هسته شروع شد، داشبورد=${cls.getMethod("dashboardAddress").invoke(null)}")
+            "🦊 هسته فایرفاکس شروع شد؛ از صفحه موتورها وارد حسابت شو، بعد دوباره وصل شو."
+        } catch (e: Throwable) {
+            state = CoreState.ERROR
+            val cause = generateSequence(e) { it.cause }.last()
+            val m = "فایرفاکس وصل نشد: ${DiagLog.safe(cause.message)}"
+            DiagLog.error(m); m
+        }
+    }
+
+    override suspend fun stop(context: Context): String {
+        if (isBundled()) runCatching {
+            Class.forName("mobile.Mobile").getMethod("setOn", java.lang.Boolean.TYPE).invoke(null, false)
+        }
+        state = CoreState.STOPPED
+        return "فایرفاکس قطع شد"
+    }
+}
